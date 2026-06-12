@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { json, urlencoded } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { ShutdownService } from './common/services/shutdown.service';
@@ -66,6 +67,12 @@ STORAGE_PATH=./data/media
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // Raise the request body size limit (Express defaults to 100kb), so the
+  // send-media endpoints can accept base64 payloads larger than ~75KB.
+  const bodySizeLimit = process.env.BODY_SIZE_LIMIT || '50mb';
+  app.use(json({ limit: bodySizeLimit }));
+  app.use(urlencoded({ extended: true, limit: bodySizeLimit }));
 
   // Enable shutdown hooks for graceful shutdown
   app.enableShutdownHooks();
